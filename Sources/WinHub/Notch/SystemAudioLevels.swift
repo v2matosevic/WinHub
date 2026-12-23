@@ -76,7 +76,24 @@ private struct AudioTapError: Error, CustomStringConvertible {
 /// (Core Audio taps silently deliver zeros when unauthorized), so this asks
 /// TCC.framework directly — the established pattern for tap-based capture
 /// apps. The prompt shows `NSAudioCaptureUsageDescription` from Info.plist.
-private enum AudioCapturePermission {
+enum AudioCapturePermission {
+    /// True only after a clear "no"; macOS won't ask again by itself.
+    static var isDenied: Bool { preflight() == 1 }
+
+    /// 0 granted, 1 denied, anything else not decided yet.
+    private static func preflight() -> Int32? {
+        guard let handle = dlopen("/System/Library/PrivateFrameworks/TCC.framework/TCC", RTLD_NOW),
+              let symbol = dlsym(handle, "TCCAccessPreflight") else { return nil }
+        typealias Preflight = @convention(c) (CFString, CFDictionary?) -> Int32
+        return unsafeBitCast(symbol, to: Preflight.self)("kTCCServiceAudioCapture" as CFString, nil)
+    }
+
+    static func openSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AudioCapture") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
     static func request(_ completion: @escaping (Bool) -> Void) {
         guard let handle = dlopen("/System/Library/PrivateFrameworks/TCC.framework/TCC", RTLD_NOW),
               let symbol = dlsym(handle, "TCCAccessRequest") else {

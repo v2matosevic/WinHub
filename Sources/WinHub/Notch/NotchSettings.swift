@@ -7,6 +7,7 @@ enum NotchSettings {
     static let hoverDelayKey = "notch.hoverDelay"
     static let liveActivityKey = "notch.liveActivity"
     static let shelfKey = "notch.shelf"
+    static let capturesKey = "notch.captures"
     static let hapticsKey = "notch.haptics"
     static let realVisualizerKey = "notch.realVisualizer"
 
@@ -16,6 +17,7 @@ enum NotchSettings {
             hoverDelayKey: 0.3,
             liveActivityKey: true,
             shelfKey: true,
+            capturesKey: true,
             hapticsKey: true,
             realVisualizerKey: true,
         ])
@@ -25,6 +27,7 @@ enum NotchSettings {
     static var hoverDelay: Double { UserDefaults.standard.double(forKey: hoverDelayKey) }
     static var liveActivity: Bool { UserDefaults.standard.bool(forKey: liveActivityKey) }
     static var shelfEnabled: Bool { UserDefaults.standard.bool(forKey: shelfKey) }
+    static var capturesEnabled: Bool { UserDefaults.standard.bool(forKey: capturesKey) }
     static var haptics: Bool { UserDefaults.standard.bool(forKey: hapticsKey) }
     static var realVisualizer: Bool { UserDefaults.standard.bool(forKey: realVisualizerKey) }
 }

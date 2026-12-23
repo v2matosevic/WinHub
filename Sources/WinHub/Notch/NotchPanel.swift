@@ -36,7 +36,8 @@ final class NotchPanel: NSPanel {
         let container = PassThroughView(frame: NSRect(origin: .zero, size: NotchGeometry.windowSize))
         container.viewModel = viewModel
         let hosting = NSHostingView(rootView: NotchRootView(
-            vm: viewModel, media: viewModel.media, shelf: viewModel.shelf))
+            vm: viewModel, media: viewModel.media, shelf: viewModel.shelf,
+            captures: viewModel.captures))
         hosting.frame = container.bounds
         hosting.autoresizingMask = [.width, .height]
         container.addSubview(hosting)

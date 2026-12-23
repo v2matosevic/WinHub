@@ -4,7 +4,7 @@ All notable changes to WinHub are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.4.0] - 2026-12-23
 
 ### Fixed
 - Closing a window from its Dock preview picks the right one when several share
@@ -14,7 +14,19 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The visualizer's audio callback works in a fixed buffer, without allocating.
 
 ### Added
-- `./test.sh` checks window matching and audio buffering.
+- Alt+Tab between windows *(off by default)*: hold ⌥ and press Tab to step
+  through open windows, let go to switch. Covers windows on the current Space
+  that aren't minimized.
+- The notch shows your latest Snipper captures: click to edit, drag into any
+  app, hover to copy. Buttons start a screenshot, a recording, text from the
+  screen, or a new Notepad Air note. Each appears only if that app is installed.
+- A red dot and timer beside the notch while Snipper records.
+- `./test.sh` checks window matching, the switcher and audio buffering.
+
+### Changed
+- Settings show a tweak's options only while it's on, with explanations in
+  tooltips.
+- If system audio was refused, Settings now offers a way to allow it.
 
 ## [1.3.0] — 2026-07-30
 

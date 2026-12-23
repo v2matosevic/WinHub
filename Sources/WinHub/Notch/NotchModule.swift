@@ -5,7 +5,7 @@ import AppKit
 final class NotchModule: HubModule {
     let id = "notch-hub"
     let title = "Dynamic notch"
-    let summary = "Hover the notch for music controls; drop files on it to stash and AirDrop them."
+    let summary = "Hover the notch for recent screenshots, quick actions and music. Drop files on it to keep them handy or AirDrop them."
     let requiredPermissions: [Permission] = []
     private(set) var isRunning = false
 

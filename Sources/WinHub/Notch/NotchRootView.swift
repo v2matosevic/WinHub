@@ -9,6 +9,7 @@ struct NotchRootView: View {
     @ObservedObject var vm: NotchViewModel
     @ObservedObject var media: MediaWatcher
     @ObservedObject var shelf: ShelfStore
+    @ObservedObject var captures: CaptureStore
 
     @Namespace private var artworkSpace
     @Namespace private var tabSpace
@@ -117,7 +118,10 @@ struct NotchRootView: View {
     // MARK: - Closed (live activity)
 
     @ViewBuilder private var closedContent: some View {
-        if vm.showsActivity {
+        if vm.showsRecording, let start = captures.recordingSince {
+            RecordingPill(start: start)
+                .frame(width: vm.closedContentWidth, height: vm.closedSize.height)
+        } else if vm.showsActivity {
             let side = max(0, vm.closedSize.height - 12)
             HStack(spacing: 0) {
                 artworkView(side: side, cornerRadius: 4.5)
@@ -140,8 +144,20 @@ struct NotchRootView: View {
             Group {
                 switch vm.tab {
                 case .home:
-                    playerView
-                        .transition(.islandContent)
+                    Group {
+                        if vm.showsCaptures && captures.hasSnipper {
+                            HomeView(media: media, captures: captures, accent: accent) { item in
+                                vm.closeNow()
+                                captures.edit(item)
+                            } onShowAll: {
+                                vm.closeNow()
+                                captures.run(.history)
+                            }
+                        } else {
+                            playerView
+                        }
+                    }
+                    .transition(.islandContent)
                 case .shelf:
                     ShelfView(shelf: shelf, vm: vm, accent: accent)
                         .transition(.islandContent)
@@ -163,6 +179,7 @@ struct NotchRootView: View {
                 tabPicker
             }
             Spacer()
+            if vm.showsCaptures { actions }
             if !media.isAvailable {
                 Image(systemName: "play.slash")
                     .font(.system(size: 10, weight: .semibold))
@@ -185,9 +202,45 @@ struct NotchRootView: View {
         .padding(.top, 3)
     }
 
+    @ViewBuilder private var actions: some View {
+        if captures.hasSnipper {
+            action("camera.viewfinder", "Take Screenshot") { captures.run(.capture) }
+            if captures.recordingSince == nil {
+                action("record.circle", "Record Screen") { captures.run(.record) }
+            } else {
+                action("stop.circle.fill", "Stop Recording", tint: .red) { captures.run(.record) }
+            }
+            action("text.viewfinder", "Copy Text from Screen") { captures.run(.text) }
+        }
+        if captures.hasNotepad {
+            action("square.and.pencil", "New Note") { captures.newNote() }
+        }
+    }
+
+    private func action(_ symbol: String, _ name: String, tint: Color? = nil, _ run: @escaping () -> Void) -> some View {
+        Button {
+            vm.closeNow()
+            // Let the island fold away first so it isn't in the capture.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: run)
+        } label: {
+            Group {
+                if let tint {
+                    Image(systemName: symbol).foregroundStyle(tint)
+                } else {
+                    Image(systemName: symbol)
+                }
+            }
+            .font(.system(size: 13, weight: .medium))
+            .frame(width: 30, height: 26)
+        }
+        .buttonStyle(GlyphButtonStyle())
+        .help(name)
+        .accessibilityLabel(name)
+    }
+
     private var tabPicker: some View {
         HStack(spacing: 2) {
-            tabButton("music.note", tab: .home, help: "Now playing")
+            tabButton(vm.showsCaptures && captures.hasSnipper ? "house.fill" : "music.note", tab: .home, help: "Home")
             tabButton("tray.fill", tab: .shelf, help: "Shelf")
         }
         .padding(3)
@@ -356,7 +409,7 @@ struct NotchRootView: View {
 
 /// iOS-Music-style scrubber: knobless capsule that thickens under the pointer,
 /// tinted from the artwork, with elapsed / −remaining at the ends.
-private struct ScrubberView: View {
+struct ScrubberView: View {
     @ObservedObject var media: MediaWatcher
     var accent: Color
     @State private var hovering = false
@@ -415,6 +468,33 @@ private struct ScrubberView: View {
         if total >= 3600 {
             return String(format: "%d:%02d:%02d", total / 3600, (total % 3600) / 60, total % 60)
         }
+        return String(format: "%d:%02d", total / 60, total % 60)
+    }
+}
+
+// MARK: - Recording
+
+/// Red dot and elapsed time on either side of the cutout while Snipper records.
+struct RecordingPill: View {
+    let start: Date
+
+    var body: some View {
+        HStack {
+            Circle().fill(.red).frame(width: 9, height: 9)
+            Spacer()
+            TimelineView(.periodic(from: start, by: 1)) { context in
+                Text(Self.elapsed(context.date.timeIntervalSince(start)))
+                    .font(.system(size: 12, weight: .medium).monospacedDigit())
+                    .foregroundStyle(NotchStyle.primaryText)
+            }
+        }
+        .padding(.horizontal, 18)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Recording")
+    }
+
+    static func elapsed(_ seconds: Double) -> String {
+        let total = max(0, Int(seconds))
         return String(format: "%d:%02d", total / 60, total % 60)
     }
 }

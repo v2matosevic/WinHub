@@ -9,6 +9,7 @@ final class NotchController {
     private var viewModel: NotchViewModel?
     private let media = MediaWatcher()
     private let shelf = ShelfStore()
+    private let captures = CaptureStore()
     private let audioLevels = SystemAudioLevels()
     private var visualizerSinks = Set<AnyCancellable>()
     private var visualizerStopTask: Task<Void, Never>?
@@ -21,6 +22,7 @@ final class NotchController {
 
     func start() {
         media.start()
+        captures.start()
         rebuildPanel()
         screenObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification,
@@ -44,6 +46,7 @@ final class NotchController {
 
     func stop() {
         media.stop()
+        captures.stop()
         visualizerSinks.removeAll()
         visualizerStopTask?.cancel()
         visualizerStopTask = nil
@@ -91,7 +94,7 @@ final class NotchController {
         }
         panel?.orderOut(nil)
         let vm = NotchViewModel(closedSize: closedSize, media: media, shelf: shelf,
-                                audioLevels: audioLevels)
+                                captures: captures, audioLevels: audioLevels)
         viewModel = vm
         let newPanel = NotchPanel(screen: screen, viewModel: vm)
         panel = newPanel

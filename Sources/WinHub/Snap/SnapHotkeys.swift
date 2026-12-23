@@ -13,6 +13,8 @@ final class SnapHotkeys {
         case restore = 4    // ⌃⌥↓  restore pre-snap frame
     }
 
+    private static let signature: OSType = 0x5748_4B53   // 'WHKS'
+
     var onAction: ((Action) -> Void)?
 
     private var hotKeys: [EventHotKeyRef] = []
@@ -31,12 +33,13 @@ final class SnapHotkeys {
             GetEventParameter(event, EventParamName(kEventParamDirectObject),
                               EventParamType(typeEventHotKeyID), nil,
                               MemoryLayout<EventHotKeyID>.size, nil, &hotKeyID)
+            // Not ours: let WinHub's other shortcuts see it.
+            guard hotKeyID.signature == SnapHotkeys.signature else { return OSStatus(eventNotHandledErr) }
             let hotkeys = Unmanaged<SnapHotkeys>.fromOpaque(userData).takeUnretainedValue()
             if let action = Action(rawValue: hotKeyID.id) { hotkeys.onAction?(action) }
             return noErr
         }, 1, &eventType, Unmanaged.passUnretained(self).toOpaque(), &handler)
 
-        let signature: OSType = 0x5748_4B53   // 'WHKS'
         let bindings: [(Action, Int)] = [
             (.left,     kVK_LeftArrow),
             (.right,    kVK_RightArrow),
@@ -46,7 +49,7 @@ final class SnapHotkeys {
         for (action, keyCode) in bindings {
             var ref: EventHotKeyRef?
             RegisterEventHotKey(UInt32(keyCode), UInt32(controlKey | optionKey),
-                                EventHotKeyID(signature: signature, id: action.rawValue),
+                                EventHotKeyID(signature: Self.signature, id: action.rawValue),
                                 GetApplicationEventTarget(), 0, &ref)
             if let ref { hotKeys.append(ref) }
         }

@@ -139,12 +139,10 @@ final class ThumbnailLoader {
     static let shared = ThumbnailLoader()
     private let cache = NSCache<NSString, NSImage>()
 
-    func cached(for url: URL) -> NSImage? {
-        cache.object(forKey: url.path as NSString)
-    }
-
-    func thumbnail(for url: URL, side: CGFloat) async -> NSImage? {
-        if let hit = cached(for: url) { return hit }
+    /// Pass a `key` that changes with the file when it can be edited in place.
+    func thumbnail(for url: URL, side: CGFloat, key: String? = nil) async -> NSImage? {
+        let key = (key ?? url.path) as NSString
+        if let hit = cache.object(forKey: key) { return hit }
         let scale = NSScreen.main?.backingScaleFactor ?? 2
         let request = QLThumbnailGenerator.Request(
             fileAt: url,
@@ -154,7 +152,7 @@ final class ThumbnailLoader {
         guard let rep = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request)
         else { return nil }
         let image = rep.nsImage
-        cache.setObject(image, forKey: url.path as NSString)
+        cache.setObject(image, forKey: key)
         return image
     }
 }

@@ -7,6 +7,7 @@ trap 'rm -rf "$OUT"' EXIT
 swiftc -swift-version 5 \
   "$ROOT/Sources/WinHub/Snap/WindowMatcher.swift" \
   "$ROOT/Sources/WinHub/Notch/OverlapBuffer.swift" \
+  "$ROOT/Sources/WinHub/Switcher/SwitcherOrder.swift" \
   "$ROOT/Tests/CoreTests.swift" \
   -o "$OUT/tests"
 "$OUT/tests"

@@ -27,6 +27,9 @@ private final class AssistThumbButton: NSButton {
 final class SnapAssistPanel: NSPanel {
     var onPick: ((WindowShot) -> Void)?
     var onCancel: (() -> Void)?
+    /// The pointer moved the selection.
+    var onHover: ((Int) -> Void)?
+    private var pointerAtShow: NSPoint = .zero
 
     private let effect = NSVisualEffectView()
     private let grid = NSStackView()
@@ -69,14 +72,28 @@ final class SnapAssistPanel: NSPanel {
 
     /// Show the picker covering `zone` (a Cocoa rect — the empty half, inset a
     /// little so the snapped window's edge stays visible).
-    func show(_ shots: [WindowShot], zone: CGRect) {
+    /// With `takesKeyboard` off, the front app keeps receiving keys.
+    func show(_ shots: [WindowShot], zone: CGRect, columns fixedColumns: Int? = nil, takesKeyboard: Bool = true) {
+        pointerAtShow = NSEvent.mouseLocation
         self.shots = shots
-        columns = shots.count > 6 ? 3 : (shots.count > 1 ? 2 : 1)
+        columns = fixedColumns ?? (shots.count > 6 ? 3 : (shots.count > 1 ? 2 : 1))
         buildGrid(fitting: zone.insetBy(dx: 48, dy: 48).size)
         selected = 0
 
         setFrame(zone.insetBy(dx: 10, dy: 10), display: true)
-        makeKeyAndOrderFront(nil)
+        if takesKeyboard { makeKeyAndOrderFront(nil) } else { orderFrontRegardless() }
+    }
+
+    func select(_ index: Int) {
+        if shots.indices.contains(index) { selected = index }
+    }
+
+    /// Swap placeholder icons for real thumbnails, by window.
+    func setImages(_ images: [CGWindowID: CGImage]) {
+        for button in buttons where shots.indices.contains(button.index) {
+            guard let image = images[shots[button.index].windowID] else { continue }
+            button.image = NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
+        }
     }
 
     func dismiss() {
@@ -155,7 +172,12 @@ final class SnapAssistPanel: NSPanel {
 
         let button = AssistThumbButton()
         button.index = index
-        button.onHover = { [weak self] hovered in self?.selected = hovered }
+        button.onHover = { [weak self] hovered in
+            // Appearing under a resting pointer isn't a choice.
+            guard let self, NSEvent.mouseLocation != self.pointerAtShow else { return }
+            self.selected = hovered
+            self.onHover?(hovered)
+        }
         button.image = NSImage(cgImage: shot.image,
                                size: NSSize(width: shot.image.width, height: shot.image.height))
         button.imagePosition = .imageOnly

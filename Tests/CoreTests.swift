@@ -14,6 +14,7 @@ struct CoreTests {
     static func main() {
         windowMatching()
         audioOverlap()
+        switcherOrder()
         exit(failures == 0 ? 0 : 1)
     }
 
@@ -37,6 +38,14 @@ struct CoreTests {
         check(match("Untitled", .zero, [window("Untitled", left), window("Untitled", right, minimized: true)]) == 1, "Minimized thumbnail picks the minimized twin")
         check(match("Gone", .zero, twins) == nil, "Missing minimized window: close does nothing")
         check(match("Untitled", left, []) == nil, "No windows")
+    }
+
+    static func switcherOrder() {
+        check(SwitcherOrder.next(from: 0, by: 1, count: 3) == 1, "First Tab picks the previous window")
+        check(SwitcherOrder.next(from: 2, by: 1, count: 3) == 0, "Tab wraps at the end")
+        check(SwitcherOrder.next(from: 0, by: -1, count: 3) == 2, "Shift-Tab wraps at the start")
+        check(SwitcherOrder.next(from: 0, by: 1, count: 1) == 0 && SwitcherOrder.next(from: 0, by: 1, count: 0) == 0, "One or no windows")
+        check((1...16).allSatisfy { ($0 + SwitcherOrder.columns(for: $0) - 1) / SwitcherOrder.columns(for: $0) <= 4 }, "The grid stays within four rows")
     }
 
     static func audioOverlap() {

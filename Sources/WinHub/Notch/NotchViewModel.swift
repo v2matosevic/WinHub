@@ -19,22 +19,25 @@ final class NotchViewModel: ObservableObject {
     let closedSize: CGSize
     let media: MediaWatcher
     let shelf: ShelfStore
+    let captures: CaptureStore
     let audioLevels: SystemAudioLevels
 
     static let openSpring = Animation.spring(response: 0.42, dampingFraction: 0.8)
     static let closeSpring = Animation.spring(response: 0.45, dampingFraction: 1.0)
 
     init(closedSize: CGSize, media: MediaWatcher, shelf: ShelfStore,
-         audioLevels: SystemAudioLevels) {
+         captures: CaptureStore, audioLevels: SystemAudioLevels) {
         self.closedSize = closedSize
         self.media = media
         self.shelf = shelf
+        self.captures = captures
         self.audioLevels = audioLevels
     }
 
     func open(tab: Tab? = nil) {
         if let tab { self.tab = tab }
         guard state == .closed else { return }
+        if showsCaptures { captures.refresh() }
         withAnimation(Self.openSpring) { state = .open }
     }
 
@@ -42,6 +45,17 @@ final class NotchViewModel: ObservableObject {
         guard state == .open, !holdOpen, !shelf.isSharing else { return }
         withAnimation(Self.closeSpring) { state = .closed }
     }
+
+    /// Close at once, for an action that needs the screen clear.
+    func closeNow() {
+        holdOpen = false
+        isHovering = false
+        close()
+    }
+
+    var showsCaptures: Bool { NotchSettings.capturesEnabled }
+
+    var showsRecording: Bool { showsCaptures && captures.recordingSince != nil }
 
     var showsActivity: Bool {
         NotchSettings.liveActivity && media.isAvailable && media.hasActivity
@@ -52,6 +66,8 @@ final class NotchViewModel: ObservableObject {
     /// Each wing = outer margin (14, measured from the frame so it clears the
     /// shape's corner curves) + content + gap to the cutout (6).
     var closedContentWidth: CGFloat {
+        // Room for "12:34" beside the cutout.
+        if showsRecording { return closedSize.width + 2 * 58 }
         guard showsActivity else { return closedSize.width + 12 }
         return closedSize.width + 2 * (max(0, closedSize.height - 12) + 20)
     }

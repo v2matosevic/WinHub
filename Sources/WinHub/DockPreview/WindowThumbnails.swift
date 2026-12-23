@@ -41,6 +41,14 @@ final class WindowThumbnailService {
         return await shots(of: windows, maxDimension: maxDimension)
     }
 
+    /// Thumbnails for known windows, keyed by window.
+    func capture(windowIDs: [CGWindowID], maxDimension: CGFloat = 240) async -> [CGWindowID: CGImage] {
+        guard let content = await shareableContent() else { return [:] }
+        let wanted = Set(windowIDs)
+        let shots = await shots(of: content.windows.filter { wanted.contains($0.windowID) }, maxDimension: maxDimension)
+        return Dictionary(shots.map { ($0.windowID, $0.image) }, uniquingKeysWith: { first, _ in first })
+    }
+
     /// Snap Assist candidates: every standard on-screen window except our own and
     /// the already-placed ones (`excluding`, matched by owner pid + title). Kept in
     /// the front-to-back order ScreenCaptureKit reports, so recently used windows

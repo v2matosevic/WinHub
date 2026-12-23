@@ -51,6 +51,9 @@ clutter — it just sits in your status bar.
   when there's actually room: zones already holding a snapped window are
   skipped, and a half with one quarter taken shrinks to the free quarter.
   (Thumbnails need Screen Recording permission; requested on first use.)
+- **Alt+Tab between windows** *(off by default)*: hold **⌥** and press **Tab** to
+  step through your open windows, then let go to switch. **⇧** goes back, **Esc**
+  cancels. Minimized windows and other Spaces aren't listed.
 - **Windows keys in Finder** *(off by default)* — **Delete** moves the selection
   to the Trash, **F2** renames it, **Return** opens it. Each key is translated
   into the macOS shortcut that already does the job, so Finder's own undo and
@@ -73,6 +76,10 @@ clutter — it just sits in your status bar.
   so it works on macOS 15.4+ where Apple locked down MediaRemote. The notch
   itself needs no permissions; the live visualizer optionally asks for
   system-audio access (you can turn it off to keep the smooth fallback motion).
+- **Captures in the notch**: with [Snipper](https://github.com/v2matosevic/Snipper)
+  installed, the open notch shows your latest screenshots and recordings to
+  click, drag or copy, with buttons for a new capture. A timer shows beside the
+  notch while you record.
 - **Starts at login** and stays out of your way in the menu bar — and out of your
   battery's: when you're not using a tweak, WinHub's idle cost is near zero.
 - **Settings window** (⌘,) to toggle tweaks, manage the exclusion list, and grant
@@ -147,7 +154,6 @@ and how to add a module.
 
 ## Roadmap
 
-- Alt+Tab per-window switching
 - Cut & paste files in Finder (⌘X)
 - Apple notarization for warning-free installs
 

@@ -16,6 +16,7 @@ final class ModuleManager {
             SnapModule(),
             SnapToGridModule(),
             DockPreviewModule(),
+            WindowSwitcherModule(),
             FinderKeysModule(),
             NotchModule(),
             SystemMonitorModule(),
