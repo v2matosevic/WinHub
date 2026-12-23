@@ -41,6 +41,15 @@ enum WindowAX {
         return windows
     }
 
+    /// The window of app `pid` that a captured shot stands for.
+    static func match(title: String, frame: CGRect, pid: pid_t, allowGuess: Bool) -> AXUIElement? {
+        let windows = windows(ofAppWithPID: pid)
+        let candidates = windows.map {
+            WindowMatcher.Candidate(title: self.title(of: $0), frame: self.frame(of: $0), isMinimized: isMinimized($0))
+        }
+        return WindowMatcher.index(title: title, frame: frame, in: candidates, allowGuess: allowGuess).map { windows[$0] }
+    }
+
     static func isMinimized(_ window: AXUIElement) -> Bool {
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(window, kAXMinimizedAttribute as CFString, &value) == .success

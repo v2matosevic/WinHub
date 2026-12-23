@@ -4,6 +4,7 @@ import AppKit
 struct DockSelection {
     let windowID: CGWindowID
     let title: String
+    let frame: CGRect
     let app: NSRunningApplication
 }
 
@@ -120,7 +121,7 @@ final class DockPreviewPanel: NSPanel {
         let aspect = CGFloat(shot.image.width) / CGFloat(max(1, shot.image.height))
         let height: CGFloat = 130
         let width = min(240, max(90, height * aspect))
-        let selection = DockSelection(windowID: shot.windowID, title: shot.title, app: app)
+        let selection = DockSelection(windowID: shot.windowID, title: shot.title, frame: shot.frame, app: app)
 
         let button = ThumbButton()
         button.selection = selection

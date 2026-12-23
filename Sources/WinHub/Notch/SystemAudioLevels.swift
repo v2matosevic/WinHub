@@ -110,7 +110,8 @@ private final class AudioTapEngine: @unchecked Sendable {
     private let log2n: vDSP_Length = 10
     private var fftSetup: FFTSetup?
     private var hann = [Float]()
-    private var pending = [Float]()
+    private var pending = OverlapBuffer(size: 0)
+    private var fresh = [Float](repeating: 0, count: 4)
     private var windowed = [Float]()
     private var splitReal = [Float]()
     private var splitImag = [Float]()
@@ -217,8 +218,7 @@ private final class AudioTapEngine: @unchecked Sendable {
         splitReal = [Float](repeating: 0, count: fftSize / 2)
         splitImag = [Float](repeating: 0, count: fftSize / 2)
         magnitudes = [Float](repeating: 0, count: fftSize / 2)
-        pending = []
-        pending.reserveCapacity(fftSize * 8)
+        pending = OverlapBuffer(size: fftSize)
 
         // Log-spaced bands: bass, low-mids, high-mids, treble.
         let hzPerBin = sampleRate / Double(fftSize)
@@ -255,25 +255,18 @@ private final class AudioTapEngine: @unchecked Sendable {
         }
         guard let samples = bestSamples, bestCount > 0 else { return }
 
-        if bestChannels > 1 {
-            let frames = bestCount / bestChannels
-            for frame in 0..<frames {
-                var acc: Float = 0
-                for ch in 0..<bestChannels { acc += samples[frame * bestChannels + ch] }
-                pending.append(acc / Float(bestChannels))
+        for frame in 0..<(bestCount / bestChannels) {
+            var acc: Float = 0
+            for ch in 0..<bestChannels { acc += samples[frame * bestChannels + ch] }
+            if pending.append(acc / Float(bestChannels)) {
+                processChunk()
+                pending.advance()
             }
-        } else {
-            pending.append(contentsOf: UnsafeBufferPointer(start: samples, count: bestCount))
-        }
-
-        while pending.count >= fftSize {
-            processChunk()
-            pending.removeFirst(fftSize / 2)  // 50% hop — smoother level updates
         }
     }
 
     private func processChunk() {
-        pending.withUnsafeBufferPointer { src in
+        pending.samples.withUnsafeBufferPointer { src in
             vDSP_vmul(src.baseAddress!, 1, hann, 1, &windowed, 1, vDSP_Length(fftSize))
         }
         windowed.withUnsafeBufferPointer { input in
@@ -290,7 +283,6 @@ private final class AudioTapEngine: @unchecked Sendable {
         }
         magnitudes[0] = 0  // DC (and the packed Nyquist) out of the bands
 
-        var fresh = [Float](repeating: 0, count: 4)
         for (band, bins) in bandBins.enumerated() {
             var energy: Float = 0
             for bin in bins { energy += magnitudes[bin] }

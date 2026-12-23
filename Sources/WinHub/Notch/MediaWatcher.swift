@@ -103,6 +103,7 @@ final class MediaWatcher: ObservableObject {
             isAvailable = false
             return
         }
+        clearOrphanedStreams(script: script)
         probe(script: script, framework: framework)
         launchStream(script: script, framework: framework)
     }
@@ -117,6 +118,16 @@ final class MediaWatcher: ObservableObject {
         accent = nil
         lastArtworkBase64 = nil
         hasActivity = false
+    }
+
+    /// A crash or force-quit can't stop our stream, so remove leftovers at the
+    /// next launch. Only processes already orphaned (parent 1) are matched.
+    private func clearOrphanedStreams(script: URL) {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/pkill")
+        p.arguments = ["-P", "1", "-f", NSRegularExpression.escapedPattern(for: script.path)]
+        p.standardError = FileHandle.nullDevice
+        try? p.run()
     }
 
     /// Verify the adapter is entitled to talk to MediaRemote on this system.

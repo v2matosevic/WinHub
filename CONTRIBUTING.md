@@ -94,7 +94,7 @@ the Accessibility round-trip on almost every tick.
 ## Submitting changes
 
 1. Fork and branch from `main`.
-2. Make sure `swift build` is clean.
+2. Make sure `swift build` is clean and `./test.sh` passes.
 3. For anything touching Accessibility, Screen Recording or the event tap,
    **verify the real behavior** (grant the permission and try it) — a clean build
    isn't proof. Say in the PR what you actually observed.

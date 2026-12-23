@@ -113,15 +113,6 @@ final class SnapAssist {
     /// else by on-screen frame (both AX-space). A miss means the window closed or
     /// changed since capture — do nothing rather than snap the wrong window.
     private func axWindow(for shot: WindowShot) -> AXUIElement? {
-        let windows = WindowAX.windows(ofAppWithPID: shot.ownerPID)
-        if !shot.title.isEmpty,
-           let match = windows.first(where: { WindowAX.title(of: $0) == shot.title }) {
-            return match
-        }
-        return windows.first { window in
-            guard let frame = WindowAX.frame(of: window) else { return false }
-            return abs(frame.minX - shot.frame.minX) < 8 && abs(frame.minY - shot.frame.minY) < 8 &&
-                   abs(frame.width - shot.frame.width) < 8 && abs(frame.height - shot.frame.height) < 8
-        }
+        WindowAX.match(title: shot.title, frame: shot.frame, pid: shot.ownerPID, allowGuess: true)
     }
 }

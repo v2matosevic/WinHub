@@ -4,6 +4,18 @@ All notable changes to WinHub are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- Closing a window from its Dock preview picks the right one when several share
+  a title, and does nothing if it can't tell them apart.
+- The notch's media helper no longer keeps running after WinHub is terminated.
+  Leftovers from a crash or force-quit are removed at the next launch.
+- The visualizer's audio callback works in a fixed buffer, without allocating.
+
+### Added
+- `./test.sh` checks window matching and audio buffering.
+
 ## [1.3.0] — 2026-07-30
 
 Windows keyboard habits reach Finder, and the always-on cost of the menu-bar

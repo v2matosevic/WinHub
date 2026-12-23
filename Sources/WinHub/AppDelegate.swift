@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     private var reconcileTimer: Timer?
     private lazy var preferencesModel = PreferencesModel(manager: manager)
     private var prefsWindow: NSWindow?
+    private var terminationSignal: DispatchSourceSignal?
 
     func applicationWillTerminate(_ notification: Notification) {
         // Stop running modules so their child processes (e.g. the notch
@@ -31,6 +32,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             NSApp.terminate(nil)
             return
         }
+
+        // Quit cleanly on SIGTERM too, or child processes outlive the app. An
+        // empty handler, not SIG_IGN: children would inherit an ignored signal.
+        signal(SIGTERM) { _ in }
+        let source = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+        source.setEventHandler { NSApp.terminate(nil) }
+        source.resume()
+        terminationSignal = source
 
         manager.onChange = { [weak self] in
             guard let self else { return }

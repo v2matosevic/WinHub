@@ -144,23 +144,6 @@ final class DockPreviewModule: HubModule {
 
     // MARK: - Raising / closing a window
 
-    /// The AX window a thumbnail stands for — matched by title (AX has no public
-    /// bridge to a CGWindowID). `fallbackToFirst` covers a renamed window for
-    /// benign actions (raise); destructive ones must pass false — closing an
-    /// arbitrary window on a title miss is worse than doing nothing.
-    private func axWindow(for selection: DockSelection, in axApp: AXUIElement,
-                          fallbackToFirst: Bool) -> AXUIElement? {
-        var value: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(axApp, kAXWindowsAttribute as CFString, &value) == .success,
-              let windows = value as? [AXUIElement] else { return nil }
-        let match = windows.first { window in
-            var titleValue: CFTypeRef?
-            AXUIElementCopyAttributeValue(window, kAXTitleAttribute as CFString, &titleValue)
-            return (titleValue as? String) == selection.title
-        }
-        return match ?? (fallbackToFirst ? windows.first : nil)
-    }
-
     private func select(_ selection: DockSelection) {
         panel.orderOut(nil)
         currentApp = nil
@@ -170,7 +153,10 @@ final class DockPreviewModule: HubModule {
         app.activate()
 
         let axApp = AXUIElementCreateApplication(app.processIdentifier)
-        if let match = axWindow(for: selection, in: axApp, fallbackToFirst: true) {
+        // Raising the wrong window is harmless, so a renamed one falls back to the first.
+        let pid = app.processIdentifier
+        if let match = WindowAX.match(title: selection.title, frame: selection.frame, pid: pid, allowGuess: true)
+            ?? WindowAX.windows(ofAppWithPID: pid).first {
             // Un-minimize first (no-op if it wasn't), then raise and focus.
             AXUIElementSetAttributeValue(match, kAXMinimizedAttribute as CFString, false as CFTypeRef)
             AXUIElementPerformAction(match, kAXRaiseAction as CFString)
@@ -181,8 +167,9 @@ final class DockPreviewModule: HubModule {
     /// Close the window behind a thumbnail's ⊗ by pressing its AX close button —
     /// the graceful path, so unsaved-work prompts still appear.
     private func close(_ selection: DockSelection) {
-        let axApp = AXUIElementCreateApplication(selection.app.processIdentifier)
-        guard let window = axWindow(for: selection, in: axApp, fallbackToFirst: false) else { return }
+        // Never guess here: closing nothing beats closing the wrong window.
+        guard let window = WindowAX.match(title: selection.title, frame: selection.frame,
+                                          pid: selection.app.processIdentifier, allowGuess: false) else { return }
         var button: CFTypeRef?
         guard AXUIElementCopyAttributeValue(window, kAXCloseButtonAttribute as CFString, &button) == .success,
               let button else { return }
