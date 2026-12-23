@@ -129,7 +129,8 @@ levels to animate the bars and stops the moment music does.
 
 ## Requirements
 
-- macOS 14 (Sonoma) or later.
+- macOS 14 (Sonoma) or later. The download is for Apple silicon; on an Intel
+  Mac, build from source.
 
 ## Building from source
 
